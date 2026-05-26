@@ -5,7 +5,6 @@ import 'package:mediconnect/database/functions/db_authfunctions.dart';
 import 'package:mediconnect/database/functions/db_departmentfunctions.dart';
 import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/screens/auth/login.dart';
-import 'package:mediconnect/screens/auth/signup.dart';
 
 class ScreenSplash extends StatefulWidget {
   const ScreenSplash({super.key});
@@ -47,7 +46,7 @@ class _ScreenSplashState extends State<ScreenSplash> {
   final exists = await adminExists();
   Navigator.of(context).pushReplacement(
     MaterialPageRoute(
-      builder: (ctx) => exists ? const ScreenLogin() : const ScreenSignup(),
+      builder: (ctx) => const ScreenLogin(),
     ),
   );
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mediconnect/database/functions/db_authfunctions.dart';
-import 'package:mediconnect/screens/auth/signup.dart';
 import 'package:mediconnect/screens/home/home.dart';
 
 class ScreenLogin extends StatefulWidget {
@@ -164,36 +163,6 @@ class _ScreenLoginState extends State<ScreenLogin> {
                   ),
                 ),
 
-                SizedBox(height: 16.h),
-
-                // Sign up link
-                Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (ctx) => const ScreenSignup()),
-                      );
-                    },
-                    child: RichText(
-                      text: TextSpan(
-                        text: "Don't have an account? ",
-                        style: TextStyle(
-                            fontSize: 13.sp, color: Colors.grey[600]),
-                        children: [
-                          TextSpan(
-                            text: 'Sign Up',
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: Colors.blue,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
