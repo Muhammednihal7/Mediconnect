@@ -1,4 +1,6 @@
 import 'package:hive/hive.dart';
+import 'package:mediconnect/database/models/shift_model.dart';
+
 part 'doctor_model.g.dart';
 
 @HiveType(typeId: 2)
@@ -45,6 +47,11 @@ class DoctorModel extends HiveObject {
   @HiveField(13)
   String? leaveEnd;
 
+   @HiveField(14)
+  List<ShiftModel>? shifts;
+
+  
+
 
   var specialty;
 
@@ -63,5 +70,7 @@ class DoctorModel extends HiveObject {
     this.isAvailable = true,
     this.leaveStart,
     this.leaveEnd,
+    this.shifts,
+   
   });
 }

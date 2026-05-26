@@ -36,41 +36,46 @@ class _ScreenAnalyticsState extends State<ScreenAnalytics> {
   }
 
   // Get appointments per month for last 3 months
-  Map<String, int> _getMonthlyAppointments(
-      List<AppointmentModel> appointments) {
-    final Map<String, int> monthly = {};
-    final now = DateTime.now();
+ Map<String, int> _getMonthlyAppointments(
+    List<AppointmentModel> appointments) {
+  final Map<String, int> monthly = {};
+  final now = DateTime.now();
 
-    for (int i = 2; i >= 0; i--) {
-      final month = DateTime(now.year, now.month - i, 1);
-      final monthName = _monthName(month.month);
-      monthly[monthName] = 0;
-    }
-
-    for (final a in appointments) {
-      try {
-        final parts = a.appointmentDate.split('/');
-        if (parts.length == 3) {
-          final month = int.parse(parts[1]);
-          final year = int.parse(parts[2]);
-          final monthDateTime = DateTime(year, month, 1);
-          final now = DateTime.now();
-          // Only count last 3 months
-          for (int i = 2; i >= 0; i--) {
-            final targetMonth = DateTime(now.year, now.month - i, 1);
-            if (monthDateTime.month == targetMonth.month &&
-                monthDateTime.year == targetMonth.year) {
-              final monthName = _monthName(month);
-              monthly[monthName] = (monthly[monthName] ?? 0) + 1;
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    return monthly;
+  // Initialize last 3 months with 0
+  for (int i = 2; i >= 0; i--) {
+    final month = DateTime(now.year, now.month - i, 1);
+    final monthName = _monthName(month.month);
+    monthly[monthName] = 0;
   }
 
+  const monthNames = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  ];
+
+  for (final a in appointments) {
+    try {
+      // New format: "06 May 2026"
+      final parts = a.appointmentDate.split(' ');
+      if (parts.length == 3) {
+        final month = monthNames.indexOf(parts[1]) + 1;
+        final year = int.parse(parts[2]);
+        final monthDateTime = DateTime(year, month, 1);
+
+        for (int i = 2; i >= 0; i--) {
+          final targetMonth = DateTime(now.year, now.month - i, 1);
+          if (monthDateTime.month == targetMonth.month &&
+              monthDateTime.year == targetMonth.year) {
+            final monthName = _monthName(month);
+            monthly[monthName] = (monthly[monthName] ?? 0) + 1;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  return monthly;
+}
   String _monthName(int month) {
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',

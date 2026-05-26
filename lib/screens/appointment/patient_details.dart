@@ -113,11 +113,34 @@ _dobController.text =
 
   if (mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Appointment booked successfully!'),
-        backgroundColor: Colors.green,
-      ),
-    );
+  SnackBar(
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: Colors.green,
+    margin: EdgeInsets.all(16.w),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12.r),
+    ),
+    content: Row(
+      children: [
+        Icon(
+          Icons.check_circle_outline,
+          color: Colors.white,
+          size: 22.sp,
+        ),
+        SizedBox(width: 10.w),
+        Expanded(
+          child: Text(
+            'Appointment booked successfully',
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 }

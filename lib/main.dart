@@ -6,6 +6,7 @@ import 'package:mediconnect/database/models/department_model.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
 import 'package:mediconnect/screens/splash/splash.dart';
 import 'package:mediconnect/database/models/admin_model.dart';
+import 'package:mediconnect/database/models/shift_model.dart';
 
 
 
@@ -27,7 +28,11 @@ Future<void> main() async {
   if (!Hive.isAdapterRegistered(AdminModelAdapter().typeId)) {
   Hive.registerAdapter(AdminModelAdapter());
 }
-  
+if (!Hive.isAdapterRegistered(ShiftModelAdapter().typeId)) {
+  Hive.registerAdapter(ShiftModelAdapter());
+}
+
+
   runApp(const MyApp());
 }
 

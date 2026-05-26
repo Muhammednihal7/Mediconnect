@@ -33,98 +33,308 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
     super.dispose();
   }
 
-  Future<void> _updateStatus(AppointmentModel appointment, String status) async {
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Row(
+  Future<void> _updateStatus(
+    AppointmentModel appointment,
+    String status,
+  ) async {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.r),
+        ),
+        contentPadding: EdgeInsets.all(20.w),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 28.r,
+              backgroundColor: status == 'Completed'
+                  ? Colors.green.withOpacity(0.12)
+                  : Colors.orange.withOpacity(0.12),
+              child: Icon(
+                status == 'Completed'
+                    ? Icons.check_circle
+                    : Icons.warning_amber_rounded,
+                color: status == 'Completed'
+                    ? Colors.green
+                    : Colors.orange,
+                size: 32.sp,
+              ),
+            ),
+
+            SizedBox(height: 16.h),
+
+            Text(
+              status == 'Completed'
+                  ? 'Complete Appointment'
+                  : 'Cancel Appointment',
+              style: TextStyle(
+                fontSize: 17.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            SizedBox(height: 10.h),
+
+            Text(
+              'Are you sure you want to mark this appointment as "$status"?',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: Colors.grey[700],
+              ),
+            ),
+
+            SizedBox(height: 14.h),
+
+            Container(
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Column(
+                children: [
+                  _dialogInfo(
+                      'Patient', appointment.patientName),
+                  _dialogInfo(
+                      'Doctor', appointment.doctorName),
+                  _dialogInfo(
+                    'Date',
+                    '${appointment.appointmentDate} | ${appointment.appointmentTime}',
+                  ),
+                ],
+              ),
+            ),
+
+            SizedBox(height: 20.h),
+
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    style: OutlinedButton.styleFrom(
+                      padding:
+                          EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: const Text('No'),
+                  ),
+                ),
+
+                SizedBox(width: 10.w),
+
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () async {
+  await updateAppointmentStatus(
+    appointment.id!,
+    status,
+  );
+
+  Navigator.pop(ctx);
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor:
+          status == 'Completed'
+              ? Colors.green
+              : Colors.orange,
+      margin: EdgeInsets.all(16.w),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      content: Row(
         children: [
           Icon(
             status == 'Completed'
                 ? Icons.check_circle_outline
                 : Icons.cancel_outlined,
-            color: status == 'Completed' ? Colors.green : Colors.orange,
-            size: 24.sp,
+            color: Colors.white,
+            size: 22.sp,
           ),
-          SizedBox(width: 8.w),
-          Text(
-            status == 'Completed' ? 'Complete Appointment' : 'Cancel Appointment',
-            style: TextStyle(fontSize: 16.sp),
-          ),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Are you sure you want to mark this appointment as $status?',
-            style: TextStyle(fontSize: 13.sp),
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            'Patient: ${appointment.patientName}',
-            style: TextStyle(fontSize: 13.sp, color: Colors.grey[700]),
-          ),
-          Text(
-            'Doctor: ${appointment.doctorName}',
-            style: TextStyle(fontSize: 13.sp, color: Colors.grey[700]),
-          ),
-          Text(
-            'Date: ${appointment.appointmentDate} at ${appointment.appointmentTime}',
-            style: TextStyle(fontSize: 13.sp, color: Colors.grey[700]),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Text(
+              'Appointment marked as $status',
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: Colors.white,
+              ),
+            ),
           ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('No'),
-        ),
-        ElevatedButton(
-          onPressed: () async {
-            await updateAppointmentStatus(appointment.id!, status);
-            Navigator.pop(ctx);
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor:
-                status == 'Completed' ? Colors.green : Colors.orange,
-          ),
-          child: Text(
-            'Yes, $status',
-            style: const TextStyle(color: Colors.white),
-          ),
-        ),
-      ],
     ),
   );
-}
-
-  Future<void> _deleteAppointment(AppointmentModel appointment) async {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Appointment'),
-        content: Text(
-            'Are you sure you want to delete ${appointment.patientName}\'s appointment?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              await deleteAppointment(appointment.id!);
-              Navigator.pop(ctx);
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child:
-                const Text('Delete', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          status == 'Completed'
+                              ? Colors.green
+                              : Colors.orange,
+                      padding:
+                          EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: Text(
+                      'Yes',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  Future<void> _deleteAppointment(AppointmentModel appointment) async {
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18.r),
+      ),
+      contentPadding: EdgeInsets.all(20.w),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: EdgeInsets.all(14.w),
+            decoration: BoxDecoration(
+              color: Colors.red.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.delete_outline,
+              color: Colors.red,
+              size: 34.sp,
+            ),
+          ),
+
+          SizedBox(height: 16.h),
+
+          Text(
+            'Delete Appointment?',
+            style: TextStyle(
+              fontSize: 17.sp,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          SizedBox(height: 10.h),
+
+          Text(
+            'Are you sure you want to delete this appointment?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: Colors.grey[700],
+            ),
+          ),
+
+          SizedBox(height: 12.h),
+
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Patient: ${appointment.patientName}',
+                  style: TextStyle(fontSize: 13.sp),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Doctor: ${appointment.doctorName}',
+                  style: TextStyle(fontSize: 13.sp),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Date: ${appointment.appointmentDate}',
+                  style: TextStyle(fontSize: 13.sp),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Time: ${appointment.appointmentTime}',
+                  style: TextStyle(fontSize: 13.sp),
+                ),
+              ],
+            ),
+          ),
+
+          SizedBox(height: 20.h),
+
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: OutlinedButton.styleFrom(
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(fontSize: 13.sp),
+                  ),
+                ),
+              ),
+
+              SizedBox(width: 10.w),
+
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    await deleteAppointment(appointment.id!);
+                    Navigator.pop(ctx);
+                    
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    'Delete',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
   Color _statusColor(String status) {
     switch (status) {
@@ -138,6 +348,30 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
         return Colors.grey;
     }
   }
+
+  Widget _dialogInfo(String title, String value) {
+  return Padding(
+    padding: EdgeInsets.symmetric(vertical: 4.h),
+    child: Row(
+      children: [
+        Text(
+          '$title : ',
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: TextStyle(fontSize: 12.sp),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context) {

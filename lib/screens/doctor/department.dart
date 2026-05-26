@@ -188,14 +188,13 @@ void _showEditDepartmentDialog(DepartmentModel dept) {
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            Navigator.pop(ctx);
-          },
+          onPressed: () => Navigator.pop(ctx),
           child: const Text('Cancel'),
         ),
         ElevatedButton(
           onPressed: () async {
             final newName = editController.text.trim();
+            final oldName = dept.department; 
 
             if (newName.isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -205,7 +204,7 @@ void _showEditDepartmentDialog(DepartmentModel dept) {
               return;
             }
 
-            // Check duplicate
+          
             final existing = departmentListNotify.value
                 .any((d) => d.department == newName && d.id != dept.id);
             if (existing) {
@@ -215,7 +214,7 @@ void _showEditDepartmentDialog(DepartmentModel dept) {
               return;
             }
 
-            // Update in Hive
+            // Update department in Hive
             final box =
                 await Hive.openBox<DepartmentModel>('departments');
             dept.department = newName;
@@ -223,14 +222,15 @@ void _showEditDepartmentDialog(DepartmentModel dept) {
             departmentListNotify.value = box.values.toList();
 
             // Update selected category if it was this department
-            if (selectedCategory == dept.department) {
+            if (selectedCategory == oldName) {
               setState(() => selectedCategory = newName);
             }
 
             // Update all doctors with old department name
-            final docBox = await Hive.openBox<DoctorModel>('DoctorsDb');
+            final docBox =
+                await Hive.openBox<DoctorModel>('DoctorsDb');
             for (final doctor in docBox.values) {
-              if (doctor.department == dept.department) {
+              if (doctor.department == oldName) {
                 doctor.department = newName;
                 await docBox.put(doctor.id, doctor);
               }
@@ -238,7 +238,6 @@ void _showEditDepartmentDialog(DepartmentModel dept) {
             await getAllDoctors();
             await loadDoctors();
 
-           
             Navigator.pop(context);
           },
           child: const Text('Save'),

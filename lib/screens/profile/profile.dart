@@ -120,7 +120,11 @@ _buildProfileTile(
     _showInfoDialog(
       title: 'Help & Support',
       content:
-          'For assistance, please contact the hospital administration team. Ensure that all doctor and appointment details are entered correctly. Restart the application if you experience any temporary issues.',
+          'Need help with MediConnect?\n\n'
+          'For assistance regarding appointments, doctors, departments, or technical issues, please contact support.\n\n'
+          'Email: mhmdnihal543@gmail.com\n'
+          'Phone: +91 7306680067\n\n'
+          'Please ensure all doctor and appointment details are entered correctly before contacting support.',
     );
   },
 ),
@@ -131,33 +135,105 @@ _buildProfileTile(
             color: Colors.red,
             onTap: () {
               showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Log Out'),
-                  content:
-                      const Text('Are you sure you want to log out?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Cancel'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute(
-                              builder: (ctx) => const ScreenLogin()),
-                          (route) => false,
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red),
-                      child: const Text('Log Out',
-                          style: TextStyle(color: Colors.white)),
-                    ),
-                  ],
+  context: context,
+  builder: (ctx) => AlertDialog(
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20.r),
+    ),
+    contentPadding: EdgeInsets.all(20.w),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(
+          radius: 30.r,
+          backgroundColor: Colors.red.withOpacity(0.12),
+          child: Icon(
+            Icons.logout_rounded,
+            color: Colors.red,
+            size: 34.sp,
+          ),
+        ),
+
+        SizedBox(height: 16.h),
+
+        Text(
+          'Log Out',
+          style: TextStyle(
+            fontSize: 17.sp,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        SizedBox(height: 10.h),
+
+        Text(
+          'Are you sure you want to log out of your account?',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13.sp,
+            color: Colors.grey[700],
+            height: 1.5,
+          ),
+        ),
+
+        SizedBox(height: 20.h),
+
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(ctx),
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      EdgeInsets.symmetric(vertical: 12.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(12.r),
+                  ),
                 ),
-              );
+                child: const Text('Cancel'),
+              ),
+            ),
+
+            SizedBox(width: 10.w),
+
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+
+                  Navigator.of(context)
+                      .pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (ctx) =>
+                          const ScreenLogin(),
+                    ),
+                    (route) => false,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  padding:
+                      EdgeInsets.symmetric(vertical: 12.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(12.r),
+                  ),
+                ),
+                child: const Text(
+                  'Log Out',
+                  style: TextStyle(
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ),
+);
             },
           ),
 

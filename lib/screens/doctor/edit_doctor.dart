@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mediconnect/database/functions/db_departmentfunctions.dart';
 import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
-
+import 'package:mediconnect/database/models/shift_model.dart';
 
 class EditDoctorScreen extends StatefulWidget {
   final DoctorModel doctor;
@@ -29,30 +29,69 @@ class _EditDoctorScreenState extends State<EditDoctorScreen> {
   String? _selectedDepartment;
   String? _updateImage;
   String? _certificateImage;
-  TimeOfDay? _fromTime;
-  TimeOfDay? _toTime;
-@override
-void initState() {
-  super.initState();
-  _nameController = TextEditingController(text: widget.doctor.name);
-  _ageController = TextEditingController(text: widget.doctor.age?.toString());
-  _phoneController = TextEditingController(text: widget.doctor.phone.toString());
-  _qualificationController = TextEditingController(text: widget.doctor.qualification);
-  _bioController = TextEditingController(text: widget.doctor.biography ?? '');
-  _selectedDepartment = widget.doctor.department;
-  _updateImage = widget.doctor.imagePath;
-  _certificateImage = widget.doctor.certificatePath;
-  _fromTime = _parseTime(widget.doctor.fromTime ?? '');
-  _toTime = _parseTime(widget.doctor.toTime ?? '');
 
-  // Validate department exists in available list
-  final availableDepts = departmentListNotify.value
-      .map((d) => d.department)
-      .toList();
-  if (!availableDepts.contains(_selectedDepartment)) {
-    _selectedDepartment = null;
+  // ─── Shift state ─────────────────────────────────────────────────────────────
+  bool _morningEnabled = false;
+  TimeOfDay? _morningFrom;
+  TimeOfDay? _morningTo;
+
+  bool _afternoonEnabled = false;
+  TimeOfDay? _afternoonFrom;
+  TimeOfDay? _afternoonTo;
+
+  String? _shiftError;
+
+  // ─── Init ─────────────────────────────────────────────────────────────────────
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.doctor.name);
+    _ageController =
+        TextEditingController(text: widget.doctor.age?.toString());
+    _phoneController =
+        TextEditingController(text: widget.doctor.phone.toString());
+    _qualificationController =
+        TextEditingController(text: widget.doctor.qualification);
+    _bioController =
+        TextEditingController(text: widget.doctor.biography ?? '');
+    _selectedDepartment = widget.doctor.department;
+    _updateImage = widget.doctor.imagePath;
+    _certificateImage = widget.doctor.certificatePath;
+
+    // Pre-fill shifts from existing doctor data
+    if (widget.doctor.shifts != null) {
+      for (final shift in widget.doctor.shifts!) {
+        if (shift.shiftName?.toLowerCase() == 'morning') {
+          _morningEnabled = true;
+          _morningFrom = _parseTime(shift.fromTime);
+          _morningTo = _parseTime(shift.toTime);
+        } else if (shift.shiftName?.toLowerCase() == 'afternoon') {
+          _afternoonEnabled = true;
+          _afternoonFrom = _parseTime(shift.fromTime);
+          _afternoonTo = _parseTime(shift.toTime);
+        }
+      }
+    } else {
+      // Legacy doctor with no shifts — pre-fill morning from fromTime/toTime
+      final from = _parseTime(widget.doctor.fromTime ?? '');
+      final to = _parseTime(widget.doctor.toTime ?? '');
+      if (from != null && to != null) {
+        _morningEnabled = true;
+        _morningFrom = from;
+        _morningTo = to;
+      }
+    }
+
+    // Validate department still exists in Hive list
+    final availableDepts =
+        departmentListNotify.value.map((d) => d.department).toList();
+    if (!availableDepts.contains(_selectedDepartment)) {
+      _selectedDepartment = null;
+    }
   }
-}
+
+  // ─── Dispose ──────────────────────────────────────────────────────────────────
 
   @override
   void dispose() {
@@ -63,6 +102,8 @@ void initState() {
     _bioController.dispose();
     super.dispose();
   }
+
+  // ─── Time utilities ───────────────────────────────────────────────────────────
 
   TimeOfDay? _parseTime(String timeStr) {
     try {
@@ -79,24 +120,112 @@ void initState() {
     }
   }
 
-  String _formatTime(TimeOfDay time) {
-    final hour = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
-    final minute = time.minute.toString().padLeft(2, '0');
-    final period = time.period == DayPeriod.am ? 'AM' : 'PM';
+  String _fmt(TimeOfDay t) {
+    final hour = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    final minute = t.minute.toString().padLeft(2, '0');
+    final period = t.period == DayPeriod.am ? 'AM' : 'PM';
     return '$hour:$minute $period';
   }
 
-  Future<void> _pickTime({required bool isFrom}) async {
+  // ─── Shift time pickers ───────────────────────────────────────────────────────
+
+  Future<void> _pickShiftTime({
+    required bool isMorning,
+    required bool isFrom,
+  }) async {
+    TimeOfDay initial;
+    if (isMorning) {
+      initial = isFrom
+          ? (_morningFrom ?? const TimeOfDay(hour: 9, minute: 0))
+          : (_morningTo ?? const TimeOfDay(hour: 12, minute: 0));
+    } else {
+      initial = isFrom
+          ? (_afternoonFrom ?? const TimeOfDay(hour: 14, minute: 0))
+          : (_afternoonTo ?? const TimeOfDay(hour: 17, minute: 0));
+    }
+
     final picked = await showTimePicker(
       context: context,
-      initialTime: (isFrom ? _fromTime : _toTime) ?? TimeOfDay.now(),
+      initialTime: initial,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
+        child: child!,
+      ),
     );
-    if (picked != null) {
-      setState(() {
-        isFrom ? _fromTime = picked : _toTime = picked;
-      });
+
+    if (picked == null) return;
+
+    if (isMorning) {
+      if (picked.period != DayPeriod.am) {
+        _showShiftError('Morning shift times must be AM (before 12:00 PM).');
+        return;
+      }
+      if (!isFrom) {
+        if (_morningFrom != null) {
+          final fromMins = _morningFrom!.hour * 60 + _morningFrom!.minute;
+          final toMins = picked.hour * 60 + picked.minute;
+          if (toMins <= fromMins) {
+            _showShiftError('Morning "To" time must be after "From" time.');
+            return;
+          }
+        }
+        setState(() => _morningTo = picked);
+      } else {
+        setState(() {
+          _morningFrom = picked;
+          _morningTo = null; // reset To when From changes
+        });
+      }
+    } else {
+      if (picked.period != DayPeriod.pm) {
+        _showShiftError(
+            'Afternoon shift times must be PM (12:00 PM or later).');
+        return;
+      }
+      if (!isFrom) {
+        if (_afternoonFrom != null) {
+          final fromMins =
+              _afternoonFrom!.hour * 60 + _afternoonFrom!.minute;
+          final toMins = picked.hour * 60 + picked.minute;
+          if (toMins <= fromMins) {
+            _showShiftError('Afternoon "To" time must be after "From" time.');
+            return;
+          }
+        }
+        setState(() => _afternoonTo = picked);
+      } else {
+        setState(() {
+          _afternoonFrom = picked;
+          _afternoonTo = null;
+        });
+      }
     }
   }
+
+  void _showShiftError(String message) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+        icon: Icon(Icons.warning_amber_rounded,
+            color: Colors.orange, size: 36.r),
+        title: Text('Invalid Time',
+            style:
+                TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+        content: Text(message,
+            style: TextStyle(fontSize: 13.sp, color: Colors.grey[700])),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Image / certificate pickers ─────────────────────────────────────────────
 
   Future<void> _pickImage() async {
     final pickedFile =
@@ -113,13 +242,15 @@ void initState() {
     );
     if (result != null && result.files.isNotEmpty) {
       final path = result.files.first.path;
-      if (path != null) {
-        setState(() => _certificateImage = path);
-      }
+      if (path != null) setState(() => _certificateImage = path);
     }
   }
 
+  // ─── Update ───────────────────────────────────────────────────────────────────
+
   Future<void> _updateDoctor() async {
+    setState(() => _shiftError = null);
+
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedDepartment == null) {
@@ -129,6 +260,54 @@ void initState() {
       return;
     }
 
+    // Shift validation
+    final morningReady =
+        _morningEnabled && _morningFrom != null && _morningTo != null;
+    final afternoonReady =
+        _afternoonEnabled && _afternoonFrom != null && _afternoonTo != null;
+
+    if (!morningReady && !afternoonReady) {
+      setState(() {
+        _shiftError =
+            'Please add at least one shift (Morning or Afternoon) with both From and To times.';
+      });
+      return;
+    }
+
+    if (_morningEnabled && (_morningFrom == null || _morningTo == null)) {
+      setState(() {
+        _shiftError =
+            'Morning shift is enabled — please select both From and To times.';
+      });
+      return;
+    }
+
+    if (_afternoonEnabled &&
+        (_afternoonFrom == null || _afternoonTo == null)) {
+      setState(() {
+        _shiftError =
+            'Afternoon shift is enabled — please select both From and To times.';
+      });
+      return;
+    }
+
+    // Build shift list
+    final List<ShiftModel> shifts = [];
+    if (morningReady) {
+      shifts.add(ShiftModel(
+        shiftName: 'Morning',
+        fromTime: _fmt(_morningFrom!),
+        toTime: _fmt(_morningTo!),
+      ));
+    }
+    if (afternoonReady) {
+      shifts.add(ShiftModel(
+        shiftName: 'Afternoon',
+        fromTime: _fmt(_afternoonFrom!),
+        toTime: _fmt(_afternoonTo!),
+      ));
+    }
+
     final updatedDoctor = DoctorModel(
       name: _nameController.text.trim(),
       department: _selectedDepartment!,
@@ -136,11 +315,12 @@ void initState() {
       phone: int.tryParse(_phoneController.text.trim()) ?? 0,
       qualification: _qualificationController.text.trim(),
       biography: _bioController.text.trim(),
-      fromTime: _fromTime != null ? _formatTime(_fromTime!) : '',
-      toTime: _toTime != null ? _formatTime(_toTime!) : '',
+      fromTime: shifts.first.fromTime,
+      toTime: shifts.last.toTime,
       imagePath: _updateImage,
       certificatePath: _certificateImage,
-      isAvailable: widget.doctor.isAvailable ?? true, 
+      isAvailable: widget.doctor.isAvailable ?? true,
+      shifts: shifts,
     );
     updatedDoctor.id = widget.doctor.id;
 
@@ -149,23 +329,47 @@ void initState() {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Doctor updated successfully!'),
-          backgroundColor: Colors.green,
+  SnackBar(
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: Colors.green,
+    margin: EdgeInsets.all(16.w),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12.r),
+    ),
+    content: Row(
+      children: [
+        Icon(
+          Icons.person_add_alt_1,
+          color: Colors.white,
+          size: 22.sp,
         ),
-      );
-      // Pop back to home screen
-     Navigator.of(context).popUntil((route) => route.isFirst);
+        SizedBox(width: 10.w),
+        Expanded(
+          child: Text(
+            'Doctor updated successfully',
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
+
+  // ─── Delete ───────────────────────────────────────────────────────────────────
 
   Future<void> _deleteDoctor() async {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Doctor'),
-        content: const Text(
-            'Are you sure you want to delete this doctor? '),
+        content:
+            const Text('Are you sure you want to delete this doctor?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -175,9 +379,7 @@ void initState() {
             onPressed: () async {
               await deleteDoctor(widget.doctor.id!);
               Navigator.pop(ctx);
-              // Pop all the way back to home
-              Navigator.of(context)
-                  .popUntil((route) => route.isFirst);
+              Navigator.of(context).popUntil((route) => route.isFirst);
             },
             style:
                 ElevatedButton.styleFrom(backgroundColor: Colors.red),
@@ -188,6 +390,8 @@ void initState() {
       ),
     );
   }
+
+  // ─── Build ────────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +414,7 @@ void initState() {
           key: _formKey,
           child: ListView(
             children: [
-              // Profile image picker
+              // ── Profile image ────────────────────────────────────────────────
               Center(
                 child: GestureDetector(
                   onTap: _pickImage,
@@ -233,10 +437,9 @@ void initState() {
                     style: TextStyle(
                         fontSize: 12.sp, color: Colors.grey[600])),
               ),
-
               SizedBox(height: 20.h),
 
-              // Name
+              // ── Name ─────────────────────────────────────────────────────────
               _buildTextField(
                 label: 'Doctor Name',
                 controller: _nameController,
@@ -244,7 +447,7 @@ void initState() {
                     v!.isEmpty ? 'Please enter name' : null,
               ),
 
-              // Age
+              // ── Age ──────────────────────────────────────────────────────────
               _buildTextField(
                 label: 'Age',
                 controller: _ageController,
@@ -263,7 +466,7 @@ void initState() {
                 },
               ),
 
-              // Qualification
+              // ── Qualification ─────────────────────────────────────────────────
               _buildTextField(
                 label: 'Qualification',
                 controller: _qualificationController,
@@ -271,7 +474,7 @@ void initState() {
                     v!.isEmpty ? 'Please enter qualification' : null,
               ),
 
-              // Phone
+              // ── Phone ─────────────────────────────────────────────────────────
               _buildTextField(
                 label: 'Phone Number',
                 controller: _phoneController,
@@ -284,75 +487,66 @@ void initState() {
                   if (v == null || v.isEmpty) {
                     return 'Please enter phone number';
                   }
-                  if (v.length != 10) {
-                    return 'Phone must be 10 digits';
-                  }
+                  if (v.length != 10) return 'Phone must be 10 digits';
                   return null;
                 },
               ),
 
-             // Department dropdown — load from Hive
-Padding(
-  padding: EdgeInsets.only(bottom: 16.h),
-  child: DropdownButtonFormField<String>(
-    value: _selectedDepartment,
-    decoration: InputDecoration(
-      labelText: 'Select Department',
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-    ),
-    items: departmentListNotify.value.map((dept) {
-      return DropdownMenuItem<String>(
-        value: dept.department,
-        child: Text(dept.department),
-      );
-    }).toList(),
-    onChanged: (value) =>
-        setState(() => _selectedDepartment = value),
-    validator: (v) =>
-        v == null ? 'Please select department' : null,
-  ),
-),
-
-              // Time pickers
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => _pickTime(isFrom: true),
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue),
-                      child: Text(
-                        _fromTime == null
-                            ? 'Pick From Time'
-                            : 'From: ${_formatTime(_fromTime!)}',
-                        style: TextStyle(
-                            color: Colors.white, fontSize: 13.sp),
-                      ),
+              // ── Department ────────────────────────────────────────────────────
+              Padding(
+                padding: EdgeInsets.only(bottom: 16.h),
+                child: DropdownButtonFormField<String>(
+                  value: _selectedDepartment,
+                  decoration: InputDecoration(
+                    labelText: 'Select Department',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8.r),
                     ),
                   ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => _pickTime(isFrom: false),
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue),
-                      child: Text(
-                        _toTime == null
-                            ? 'Pick To Time'
-                            : 'To: ${_formatTime(_toTime!)}',
-                        style: TextStyle(
-                            color: Colors.white, fontSize: 13.sp),
-                      ),
-                    ),
-                  ),
-                ],
+                  items: departmentListNotify.value.map((dept) {
+                    return DropdownMenuItem<String>(
+                      value: dept.department,
+                      child: Text(dept.department),
+                    );
+                  }).toList(),
+                  onChanged: (v) =>
+                      setState(() => _selectedDepartment = v),
+                  validator: (v) =>
+                      v == null ? 'Please select department' : null,
+                ),
               ),
 
+              // ── Shifts ────────────────────────────────────────────────────────
+              _buildShiftsSection(),
               SizedBox(height: 16.h),
 
-              // Biography
+              // ── Shift error ───────────────────────────────────────────────────
+              if (_shiftError != null)
+                Container(
+                  padding: EdgeInsets.all(10.w),
+                  margin: EdgeInsets.only(bottom: 12.h),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(8.r),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline,
+                          color: Colors.red, size: 18.r),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          _shiftError!,
+                          style: TextStyle(
+                              color: Colors.red, fontSize: 12.sp),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // ── Biography ─────────────────────────────────────────────────────
               _buildTextField(
                 label: 'Biography',
                 controller: _bioController,
@@ -361,7 +555,7 @@ Padding(
                     v!.isEmpty ? 'Please enter biography' : null,
               ),
 
-              // Certificate picker
+              // ── Certificate ───────────────────────────────────────────────────
               Row(
                 children: [
                   ElevatedButton.icon(
@@ -378,10 +572,9 @@ Padding(
                     ),
                 ],
               ),
-
               SizedBox(height: 24.h),
 
-              // Update button
+              // ── Update button ─────────────────────────────────────────────────
               SizedBox(
                 width: double.infinity,
                 height: 50.h,
@@ -400,7 +593,6 @@ Padding(
                   ),
                 ),
               ),
-
               SizedBox(height: 20.h),
             ],
           ),
@@ -408,6 +600,243 @@ Padding(
       ),
     );
   }
+
+  // ─── Shifts section ───────────────────────────────────────────────────────────
+
+  Widget _buildShiftsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.schedule, color: Colors.blue, size: 20.r),
+            SizedBox(width: 8.w),
+            Text(
+              'Working Shifts',
+              style: TextStyle(
+                  fontSize: 16.sp, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          'Select at least one shift and set the working hours.',
+          style: TextStyle(fontSize: 12.sp, color: Colors.grey[600]),
+        ),
+        SizedBox(height: 12.h),
+
+        // Morning card
+        _buildShiftCard(
+          isMorning: true,
+          enabled: _morningEnabled,
+          fromTime: _morningFrom,
+          toTime: _morningTo,
+          icon: Icons.wb_sunny_outlined,
+          color: Colors.orange,
+          label: 'Morning Shift',
+          hint: 'AM hours only',
+          onToggle: (val) => setState(() {
+            _morningEnabled = val;
+            if (!val) {
+              _morningFrom = null;
+              _morningTo = null;
+            }
+          }),
+        ),
+        SizedBox(height: 12.h),
+
+        // Afternoon card
+        _buildShiftCard(
+          isMorning: false,
+          enabled: _afternoonEnabled,
+          fromTime: _afternoonFrom,
+          toTime: _afternoonTo,
+          icon: Icons.wb_twilight_outlined,
+          color: Colors.indigo,
+          label: 'Afternoon Shift',
+          hint: 'PM hours only',
+          onToggle: (val) => setState(() {
+            _afternoonEnabled = val;
+            if (!val) {
+              _afternoonFrom = null;
+              _afternoonTo = null;
+            }
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildShiftCard({
+    required bool isMorning,
+    required bool enabled,
+    required TimeOfDay? fromTime,
+    required TimeOfDay? toTime,
+    required IconData icon,
+    required Color color,
+    required String label,
+    required String hint,
+    required ValueChanged<bool> onToggle,
+  }) {
+    final isComplete = fromTime != null && toTime != null;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      decoration: BoxDecoration(
+        color: enabled ? color.withOpacity(0.06) : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(
+          color: enabled
+              ? (isComplete ? color : color.withOpacity(0.4))
+              : Colors.grey.shade300,
+          width: enabled ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          // Header
+          Padding(
+            padding:
+                EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+            child: Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(8.r),
+                  decoration: BoxDecoration(
+                    color: enabled
+                        ? color.withOpacity(0.15)
+                        : Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Icon(icon,
+                      color: enabled ? color : Colors.grey,
+                      size: 20.r),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          color: enabled ? color : Colors.grey,
+                        ),
+                      ),
+                      Text(
+                        enabled
+                            ? (isComplete
+                                ? '${_fmt(fromTime!)} — ${_fmt(toTime!)}'
+                                : 'Set the times below')
+                            : hint,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: enabled
+                              ? (isComplete ? color : Colors.grey[600])
+                              : Colors.grey[400],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (enabled && isComplete)
+                  Icon(Icons.check_circle, color: color, size: 20.r),
+                SizedBox(width: 6.w),
+                Switch(
+                  value: enabled,
+                  onChanged: onToggle,
+                  activeColor: color,
+                ),
+              ],
+            ),
+          ),
+
+          // Time pickers
+          if (enabled) ...[
+            Divider(height: 1, color: color.withOpacity(0.2)),
+            Padding(
+              padding:
+                  EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildTimeTile(
+                      label: 'From',
+                      time: fromTime,
+                      color: color,
+                      onTap: () => _pickShiftTime(
+                          isMorning: isMorning, isFrom: true),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
+                    child: Icon(Icons.arrow_forward,
+                        size: 16.r, color: Colors.grey[400]),
+                  ),
+                  Expanded(
+                    child: _buildTimeTile(
+                      label: 'To',
+                      time: toTime,
+                      color: color,
+                      onTap: () => _pickShiftTime(
+                          isMorning: isMorning, isFrom: false),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimeTile({
+    required String label,
+    required TimeOfDay? time,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    final hasTime = time != null;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color:
+              hasTime ? color.withOpacity(0.1) : Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(
+            color: hasTime
+                ? color.withOpacity(0.4)
+                : Colors.grey.shade300,
+          ),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style:
+                  TextStyle(fontSize: 11.sp, color: Colors.grey[600]),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              hasTime ? _fmt(time!) : '--:-- --',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: hasTime ? color : Colors.grey[400],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Text field helper ────────────────────────────────────────────────────────
 
   Widget _buildTextField({
     required String label,
