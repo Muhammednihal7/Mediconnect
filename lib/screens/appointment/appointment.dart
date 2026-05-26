@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
@@ -44,12 +45,28 @@ class _ScreenAppointmentState extends State<ScreenAppointment> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // ── Doctor image ───────────────────────────────────────
                         CircleAvatar(
-                          radius: 40.r,
-                          backgroundImage: doctor.imagePath != null && doctor.imagePath!.isNotEmpty
-                              ? FileImage(File(doctor.imagePath!))
-                              : const AssetImage('lib/images/andrew.png') as ImageProvider,
-                        ),
+  radius: 40.r,
+  backgroundColor: Colors.grey[300],
+
+  backgroundImage: doctor.imageBytes != null
+      ? MemoryImage(doctor.imageBytes!)
+      : doctor.imagePath != null &&
+              doctor.imagePath!.isNotEmpty
+          ? FileImage(File(doctor.imagePath!))
+          : null,
+
+  child: doctor.imageBytes == null &&
+          (doctor.imagePath == null ||
+              doctor.imagePath!.isEmpty)
+      ? Icon(
+          Icons.person,
+          size: 36.sp,
+          color: Colors.white,
+        )
+      : null,
+),
                         SizedBox(width: 16.w),
                         Expanded(
                           child: Column(
@@ -63,8 +80,8 @@ class _ScreenAppointmentState extends State<ScreenAppointment> {
                               ),
                               SizedBox(height: 8.h),
                               Text(
-                                 doctor.biography ?? 'No bio available',
-                                 style: TextStyle(fontSize: 14.sp),
+                                doctor.biography ?? 'No bio available',
+                                style: TextStyle(fontSize: 14.sp),
                               ),
                             ],
                           ),
@@ -80,20 +97,22 @@ class _ScreenAppointmentState extends State<ScreenAppointment> {
                       fontSize: 18.sp, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 8.h),
-               Text(
-                   doctor.biography ?? 'No bio available',
-                   style: TextStyle(fontSize: 14.sp),
-                 ),
+                Text(
+                  doctor.biography ?? 'No bio available',
+                  style: TextStyle(fontSize: 14.sp),
+                ),
                 SizedBox(height: 20.h),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     GestureDetector(
-                      onTap:(){
-                        Navigator.of(context).push(MaterialPageRoute(builder: (ctx)=>ScreenDoctorDetails(doctor: doctor)));
-                      } ,
+                      onTap: () {
+                        Navigator.of(context).push(MaterialPageRoute(
+                            builder: (ctx) =>
+                                ScreenDoctorDetails(doctor: doctor)));
+                      },
                       child: Text(
-                        'Doctor\'s details',
+                        "Doctor's details",
                         style: TextStyle(
                             fontSize: 18.sp, fontWeight: FontWeight.bold),
                       ),
@@ -124,24 +143,25 @@ class _ScreenAppointmentState extends State<ScreenAppointment> {
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-  child: ElevatedButton(
-    onPressed: () {
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (ctx) => SelectDateTimeScreen(doctor: doctor),
-      ));
-    },
-    style: ElevatedButton.styleFrom(
-      foregroundColor: Colors.white,
-      backgroundColor: Colors.blue,
-      minimumSize: Size(0, 50.h),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(25.r),
-      ),
-    ),
-    child: Text('Book an Appointment',
-        style: TextStyle(fontSize: 16.sp)),
-  ),
-),
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(MaterialPageRoute(
+                        builder: (ctx) =>
+                            SelectDateTimeScreen(doctor: doctor),
+                      ));
+                    },
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.blue,
+                      minimumSize: Size(0, 50.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25.r),
+                      ),
+                    ),
+                    child: Text('Book an Appointment',
+                        style: TextStyle(fontSize: 16.sp)),
+                  ),
+                ),
               ],
             ),
           ),

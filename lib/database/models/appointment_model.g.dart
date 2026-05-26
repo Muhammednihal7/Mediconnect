@@ -30,6 +30,7 @@ class AppointmentModelAdapter extends TypeAdapter<AppointmentModel> {
       doctorImagePath: fields[10] as String?,
       appointmentDate: fields[11] as String,
       appointmentTime: fields[12] as String,
+      doctorImageBytes: fields[14] as Uint8List?,
       status: fields[13] as String,
     );
   }
@@ -37,7 +38,7 @@ class AppointmentModelAdapter extends TypeAdapter<AppointmentModel> {
   @override
   void write(BinaryWriter writer, AppointmentModel obj) {
     writer
-      ..writeByte(14)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -65,7 +66,9 @@ class AppointmentModelAdapter extends TypeAdapter<AppointmentModel> {
       ..writeByte(12)
       ..write(obj.appointmentTime)
       ..writeByte(13)
-      ..write(obj.status);
+      ..write(obj.status)
+      ..writeByte(14)
+      ..write(obj.doctorImageBytes);
   }
 
   @override

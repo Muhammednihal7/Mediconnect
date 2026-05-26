@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mediconnect/database/functions/db_appointmentfunctions.dart';
@@ -56,38 +57,24 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
                 status == 'Completed'
                     ? Icons.check_circle
                     : Icons.warning_amber_rounded,
-                color: status == 'Completed'
-                    ? Colors.green
-                    : Colors.orange,
+                color: status == 'Completed' ? Colors.green : Colors.orange,
                 size: 32.sp,
               ),
             ),
-
             SizedBox(height: 16.h),
-
             Text(
               status == 'Completed'
                   ? 'Complete Appointment'
                   : 'Cancel Appointment',
-              style: TextStyle(
-                fontSize: 17.sp,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.bold),
             ),
-
             SizedBox(height: 10.h),
-
             Text(
               'Are you sure you want to mark this appointment as "$status"?',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13.sp,
-                color: Colors.grey[700],
-              ),
+              style: TextStyle(fontSize: 13.sp, color: Colors.grey[700]),
             ),
-
             SizedBox(height: 14.h),
-
             Container(
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
@@ -96,10 +83,8 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
               ),
               child: Column(
                 children: [
-                  _dialogInfo(
-                      'Patient', appointment.patientName),
-                  _dialogInfo(
-                      'Doctor', appointment.doctorName),
+                  _dialogInfo('Patient', appointment.patientName),
+                  _dialogInfo('Doctor', appointment.doctorName),
                   _dialogInfo(
                     'Date',
                     '${appointment.appointmentDate} | ${appointment.appointmentTime}',
@@ -107,91 +92,72 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
                 ],
               ),
             ),
-
             SizedBox(height: 20.h),
-
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(ctx),
                     style: OutlinedButton.styleFrom(
-                      padding:
-                          EdgeInsets.symmetric(vertical: 12.h),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(12.r),
+                        borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
                     child: const Text('No'),
                   ),
                 ),
-
                 SizedBox(width: 10.w),
-
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () async {
-  await updateAppointmentStatus(
-    appointment.id!,
-    status,
-  );
-
-  Navigator.pop(ctx);
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor:
-          status == 'Completed'
-              ? Colors.green
-              : Colors.orange,
-      margin: EdgeInsets.all(16.w),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.r),
-      ),
-      content: Row(
-        children: [
-          Icon(
-            status == 'Completed'
-                ? Icons.check_circle_outline
-                : Icons.cancel_outlined,
-            color: Colors.white,
-            size: 22.sp,
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Text(
-              'Appointment marked as $status',
-              style: TextStyle(
-                fontSize: 13.sp,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          status == 'Completed'
+                      await updateAppointmentStatus(appointment.id!, status);
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          backgroundColor: status == 'Completed'
                               ? Colors.green
                               : Colors.orange,
-                      padding:
-                          EdgeInsets.symmetric(vertical: 12.h),
+                          margin: EdgeInsets.all(16.w),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          content: Row(
+                            children: [
+                              Icon(
+                                status == 'Completed'
+                                    ? Icons.check_circle_outline
+                                    : Icons.cancel_outlined,
+                                color: Colors.white,
+                                size: 22.sp,
+                              ),
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                child: Text(
+                                  'Appointment marked as $status',
+                                  style: TextStyle(
+                                      fontSize: 13.sp, color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: status == 'Completed'
+                          ? Colors.green
+                          : Colors.orange,
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(12.r),
+                        borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
                     child: Text(
                       'Yes',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13.sp,
-                      ),
+                      style:
+                          TextStyle(color: Colors.white, fontSize: 13.sp),
                     ),
                   ),
                 ),
@@ -204,137 +170,103 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
   }
 
   Future<void> _deleteAppointment(AppointmentModel appointment) async {
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18.r),
-      ),
-      contentPadding: EdgeInsets.all(20.w),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.1),
-              shape: BoxShape.circle,
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18.r),
+        ),
+        contentPadding: EdgeInsets.all(20.w),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.delete_outline, color: Colors.red, size: 34.sp),
             ),
-            child: Icon(
-              Icons.delete_outline,
-              color: Colors.red,
-              size: 34.sp,
+            SizedBox(height: 16.h),
+            Text(
+              'Delete Appointment?',
+              style:
+                  TextStyle(fontSize: 17.sp, fontWeight: FontWeight.bold),
             ),
-          ),
-
-          SizedBox(height: 16.h),
-
-          Text(
-            'Delete Appointment?',
-            style: TextStyle(
-              fontSize: 17.sp,
-              fontWeight: FontWeight.bold,
+            SizedBox(height: 10.h),
+            Text(
+              'Are you sure you want to delete this appointment?',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.sp, color: Colors.grey[700]),
             ),
-          ),
-
-          SizedBox(height: 10.h),
-
-          Text(
-            'Are you sure you want to delete this appointment?',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: Colors.grey[700],
+            SizedBox(height: 12.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Patient: ${appointment.patientName}',
+                      style: TextStyle(fontSize: 13.sp)),
+                  SizedBox(height: 4.h),
+                  Text('Doctor: ${appointment.doctorName}',
+                      style: TextStyle(fontSize: 13.sp)),
+                  SizedBox(height: 4.h),
+                  Text('Date: ${appointment.appointmentDate}',
+                      style: TextStyle(fontSize: 13.sp)),
+                  SizedBox(height: 4.h),
+                  Text('Time: ${appointment.appointmentTime}',
+                      style: TextStyle(fontSize: 13.sp)),
+                ],
+              ),
             ),
-          ),
-
-          SizedBox(height: 12.h),
-
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            SizedBox(height: 20.h),
+            Row(
               children: [
-                Text(
-                  'Patient: ${appointment.patientName}',
-                  style: TextStyle(fontSize: 13.sp),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child:
+                        Text('Cancel', style: TextStyle(fontSize: 13.sp)),
+                  ),
                 ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Doctor: ${appointment.doctorName}',
-                  style: TextStyle(fontSize: 13.sp),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Date: ${appointment.appointmentDate}',
-                  style: TextStyle(fontSize: 13.sp),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Time: ${appointment.appointmentTime}',
-                  style: TextStyle(fontSize: 13.sp),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      await deleteAppointment(appointment.id!);
+                      Navigator.pop(ctx);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: Text('Delete',
+                        style: TextStyle(
+                            color: Colors.white, fontSize: 13.sp)),
+                  ),
                 ),
               ],
             ),
-          ),
-
-          SizedBox(height: 20.h),
-
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(fontSize: 13.sp),
-                  ),
-                ),
-              ),
-
-              SizedBox(width: 10.w),
-
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () async {
-                    await deleteAppointment(appointment.id!);
-                    Navigator.pop(ctx);
-                    
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    'Delete',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.sp,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Color _statusColor(String status) {
     switch (status) {
@@ -350,28 +282,25 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
   }
 
   Widget _dialogInfo(String title, String value) {
-  return Padding(
-    padding: EdgeInsets.symmetric(vertical: 4.h),
-    child: Row(
-      children: [
-        Text(
-          '$title : ',
-          style: TextStyle(
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w600,
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 4.h),
+      child: Row(
+        children: [
+          Text(
+            '$title : ',
+            style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
           ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyle(fontSize: 12.sp),
-            overflow: TextOverflow.ellipsis,
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(fontSize: 12.sp),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -420,7 +349,8 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
           // Filter buttons
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: ['Upcoming', 'Completed', 'Cancelled'].map((status) {
+            children:
+                ['Upcoming', 'Completed', 'Cancelled'].map((status) {
               final isSelected = selectedStatus == status;
               return GestureDetector(
                 onTap: () => setState(() => selectedStatus = status),
@@ -453,12 +383,10 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
             child: ValueListenableBuilder<List<AppointmentModel>>(
               valueListenable: appointmentNotifier,
               builder: (context, allAppointments, _) {
-                // Filter by status
                 var filtered = allAppointments
                     .where((a) => a.status == selectedStatus)
                     .toList();
 
-                // Filter by search query
                 if (_searchQuery.isNotEmpty) {
                   filtered = filtered.where((a) {
                     final patient = a.patientName.toLowerCase();
@@ -494,8 +422,7 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
-                    final appointment = filtered[index];
-                    return _buildAppointmentCard(appointment);
+                    return _buildAppointmentCard(filtered[index]);
                   },
                 );
               },
@@ -527,27 +454,28 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
           // Doctor info row
           Row(
             children: [
-              appointment.doctorImagePath != null &&
-                      appointment.doctorImagePath!.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(8.r),
-                      child: Image.file(
-                        File(appointment.doctorImagePath!),
-                        width: 55.w,
-                        height: 55.h,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : Container(
-                      width: 55.w,
-                      height: 55.h,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Icon(Icons.person,
-                          size: 28.sp, color: Colors.white),
-                    ),
+              // ── Doctor image ─────────────────────────────────────────────────
+             ClipRRect(
+  borderRadius: BorderRadius.circular(8.r),
+  child: appointment.doctorImageBytes != null
+      ? Image.memory(
+          appointment.doctorImageBytes!,
+          width: 55.w,
+          height: 55.h,
+          fit: BoxFit.cover,
+        )
+      : appointment.doctorImagePath != null &&
+              appointment.doctorImagePath!.isNotEmpty
+          ? Image.file(
+              File(appointment.doctorImagePath!),
+              width: 55.w,
+              height: 55.h,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) =>
+                  _imagePlaceholder(55.w, 55.h),
+            )
+          : _imagePlaceholder(55.w, 55.h),
+),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
@@ -560,18 +488,19 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
                     ),
                     Text(
                       appointment.doctorDepartment,
-                      style: TextStyle(
-                          fontSize: 13.sp, color: Colors.grey[600]),
+                      style:
+                          TextStyle(fontSize: 13.sp, color: Colors.grey[600]),
                     ),
                   ],
                 ),
               ),
               // Status badge
               Container(
-                padding: EdgeInsets.symmetric(
-                    horizontal: 10.w, vertical: 4.h),
+                padding:
+                    EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: _statusColor(appointment.status).withOpacity(0.15),
+                  color:
+                      _statusColor(appointment.status).withOpacity(0.15),
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
@@ -590,7 +519,6 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
           Divider(height: 1.h, color: Colors.grey[200]),
           SizedBox(height: 10.h),
 
-          // Patient + date/time info
           Row(
             children: [
               Icon(Icons.person_outline, size: 14.sp, color: Colors.grey),
@@ -645,13 +573,12 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              // Delete button always visible
               OutlinedButton(
                 onPressed: () => _deleteAppointment(appointment),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Colors.red),
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 12.w, vertical: 6.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                 ),
                 child: Text(
                   'Delete',
@@ -659,8 +586,6 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
                 ),
               ),
               SizedBox(width: 8.w),
-
-              // Cancel button only for Upcoming
               if (appointment.status == 'Upcoming') ...[
                 OutlinedButton(
                   onPressed: () =>
@@ -672,8 +597,8 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
                   ),
                   child: Text(
                     'Cancel',
-                    style: TextStyle(
-                        color: Colors.orange, fontSize: 12.sp),
+                    style:
+                        TextStyle(color: Colors.orange, fontSize: 12.sp),
                   ),
                 ),
                 SizedBox(width: 8.w),
@@ -687,8 +612,8 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
                   ),
                   child: Text(
                     'Complete',
-                    style: TextStyle(
-                        color: Colors.white, fontSize: 12.sp),
+                    style:
+                        TextStyle(color: Colors.white, fontSize: 12.sp),
                   ),
                 ),
               ],
@@ -696,6 +621,18 @@ class _ScreenMyAppointmentsState extends State<ScreenMyAppointments> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _imagePlaceholder(double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.grey[300],
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      child: Icon(Icons.person, size: 28.sp, color: Colors.white),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mediconnect/database/functions/db_appointmentfunctions.dart';
@@ -6,6 +7,7 @@ import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
 import 'package:mediconnect/screens/doctor/edit_doctor.dart';
 import 'package:mediconnect/screens/home/home.dart';
+import 'package:open_file/open_file.dart';
 
 class ScreenDoctorDetails extends StatelessWidget {
   final DoctorModel doctor;
@@ -47,22 +49,24 @@ class ScreenDoctorDetails extends StatelessWidget {
 
             // ── Profile image ──────────────────────────────────────────────────
             Container(
-              width: 120.w,
-              height: 120.h,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                image: DecorationImage(
-                  image: doctor.imagePath != null &&
-                          doctor.imagePath!.isNotEmpty
-                      ? FileImage(File(doctor.imagePath!))
-                      : const AssetImage(
-                              'assets/images/placeholder.png')
-                          as ImageProvider,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-            SizedBox(height: 10.h),
+  width: 120.w,
+  height: 120.h,
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(20),
+    image: DecorationImage(
+      image: doctor.imageBytes != null
+          ? MemoryImage(doctor.imageBytes!)
+          : doctor.imagePath != null &&
+                  doctor.imagePath!.isNotEmpty
+              ? FileImage(File(doctor.imagePath!))
+              : const AssetImage(
+                  'assets/images/placeholder.png',
+                ) as ImageProvider,
+      fit: BoxFit.cover,
+    ),
+  ),
+),
+SizedBox(height: 10.h),
 
             // ── Name badge ─────────────────────────────────────────────────────
             Container(
@@ -201,46 +205,61 @@ class ScreenDoctorDetails extends StatelessWidget {
 
             // ── Certificate ────────────────────────────────────────────────────
             GestureDetector(
-              onTap: () {
-                if (doctor.certificatePath != null &&
-                    doctor.certificatePath!.isNotEmpty) {
-                  showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Certificate'),
-                      content:
-                          Image.file(File(doctor.certificatePath!)),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Close'),
-                        ),
-                      ],
-                    ),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('No certificate uploaded.')),
-                  );
-                }
-              },
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.file_copy, color: Colors.blue),
-                  SizedBox(width: 8.w),
-                  Text(
-                    'Certificates',
-                    style: TextStyle(
-                      color: Colors.blue,
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+  onTap: () {
+    if (doctor.certificatePath != null &&
+        doctor.certificatePath!.isNotEmpty) {
+      final filePath = doctor.certificatePath!;
+      final extension =
+          filePath.split('.').last.toLowerCase();
+
+      // IMAGE FILES
+      if (extension == 'png' ||
+          extension == 'jpg' ||
+          extension == 'jpeg') {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Certificate'),
+            content: kIsWeb
+                ? Image.network(filePath)
+                : Image.file(File(filePath)),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(),
+                child: const Text('Close'),
               ),
-            ),
+            ],
+          ),
+        );
+      } else {
+        // PDF / DOCX / OTHER FILES
+        OpenFile.open(filePath);
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No certificate uploaded.'),
+        ),
+      );
+    }
+  },
+  child: Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      const Icon(Icons.file_copy, color: Colors.blue),
+      SizedBox(width: 8.w),
+      Text(
+        'Certificates',
+        style: TextStyle(
+          color: Colors.blue,
+          fontSize: 18.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    ],
+  ),
+)
           ],
         ),
       ),

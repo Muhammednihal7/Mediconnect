@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -10,6 +11,7 @@ import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/database/models/department_model.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
 import 'package:mediconnect/database/models/shift_model.dart';
+import 'dart:typed_data';
 
 class ScreenAddDr extends StatefulWidget {
   final bool isEdit;
@@ -35,7 +37,9 @@ class _ScreenAddDrState extends State<ScreenAddDr> {
   final _bioController = TextEditingController();
 
   File? _pickedImage;
+  Uint8List? _imageBytes;
   File? pickedCertificate;
+  Uint8List? _certificateBytes;
   String? _certificatePath;
 
   List<DepartmentModel> _departments = [];
@@ -75,25 +79,45 @@ class _ScreenAddDrState extends State<ScreenAddDr> {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
-      setState(() => _pickedImage = File(pickedFile.path));
+      if (kIsWeb) {
+        final bytes = await pickedFile.readAsBytes();
+        setState(() {
+          _imageBytes = bytes;
+          _pickedImage = null; // Not used on web
+        });
+      } else {
+        setState(() => _pickedImage = File(pickedFile.path));
+      }
     }
   }
 
   Future<void> _pickCertificate() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: false,
-    );
-    if (result != null && result.files.isNotEmpty) {
-      final path = result.files.first.path;
-      if (path != null) {
+  final result = await FilePicker.platform.pickFiles(
+    type: FileType.image,
+    allowMultiple: false,
+    withData: true,
+  );
+
+  if (result != null && result.files.isNotEmpty) {
+    final file = result.files.first;
+
+    if (kIsWeb) {
+      setState(() {
+        _certificateBytes = file.bytes;
+        _certificatePath = file.name;
+        pickedCertificate = null;
+      });
+    } else {
+      if (file.path != null) {
         setState(() {
-          _certificatePath = path;
-          pickedCertificate = File(path);
+          _certificatePath = file.path;
+          pickedCertificate = File(file.path!);
+          _certificateBytes = null;
         });
       }
     }
   }
+}
 
   // ─── Shift time pickers ───────────────────────────────────────────────────────
 
@@ -220,8 +244,8 @@ class _ScreenAddDrState extends State<ScreenAddDr> {
 
     // Image + department + certificate check
     if (_selectedDepartment == null ||
-        _pickedImage == null ||
-        _certificatePath == null) {
+    (_pickedImage == null && _imageBytes == null) ||
+    (_certificatePath == null && _certificateBytes == null)) {
       setState(() {
         _nonFormError =
             'Please fill all fields including image, department, and certificate.';
@@ -281,19 +305,25 @@ class _ScreenAddDrState extends State<ScreenAddDr> {
     final legacyTo = shifts.last.toTime;
 
     final newDoctor = DoctorModel(
-      name: _nameController.text.trim(),
-      age: int.tryParse(_ageController.text.trim()),
-      department: _selectedDepartment ?? '',
-      qualification: _qualificationController.text.trim(),
-      phone: int.parse(_phoneNumberController.text.trim()),
-      fromTime: legacyFrom,
-      toTime: legacyTo,
-      imagePath: _pickedImage?.path ?? '',
-      biography: _bioController.text.trim(),
-      certificatePath: _certificatePath,
-      isAvailable: true,
-      shifts: shifts,
-    );
+  name: _nameController.text.trim(),
+  age: int.tryParse(_ageController.text.trim()),
+  department: _selectedDepartment ?? '',
+  qualification: _qualificationController.text.trim(),
+  phone: int.parse(_phoneNumberController.text.trim()),
+  fromTime: legacyFrom,
+  toTime: legacyTo,
+
+  imagePath: _pickedImage?.path ?? '',
+  imageBytes: _imageBytes,
+
+  biography: _bioController.text.trim(),
+
+  certificatePath: _certificatePath,
+  certificateBytes: _certificateBytes,
+
+  isAvailable: true,
+  shifts: shifts,
+);
 
     await addDoctors(newDoctor);
     if (mounted) {
@@ -433,12 +463,21 @@ class _ScreenAddDrState extends State<ScreenAddDr> {
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(color: Colors.black26),
                   ),
-                  child: _pickedImage != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(12.r),
-                          child:
-                              Image.file(_pickedImage!, fit: BoxFit.cover),
-                        )
+                 child: (_pickedImage != null || _imageBytes != null)
+    ? ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: kIsWeb
+            ? Image.memory(
+                _imageBytes!,
+                fit: BoxFit.cover,
+                width: double.infinity,
+              )
+            : Image.file(
+                _pickedImage!,
+                fit: BoxFit.cover,
+                width: double.infinity,
+              ),
+      )
                       : Center(
                           child: Text(
                             'Tap to pick image',
@@ -467,15 +506,22 @@ class _ScreenAddDrState extends State<ScreenAddDr> {
                         label: const Text('Upload Certificate'),
                       ),
                       SizedBox(width: 16.w),
-                      pickedCertificate != null
+                      (pickedCertificate != null || _certificateBytes != null)
                           ? Container(
                               width: 80.w,
                               height: 80.h,
                               decoration: BoxDecoration(
                                 border: Border.all(color: Colors.grey),
                               ),
-                              child: Image.file(pickedCertificate!,
-                                  fit: BoxFit.cover),
+                              child: kIsWeb
+    ? Image.memory(
+        _certificateBytes!,
+        fit: BoxFit.cover,
+      )
+    : Image.file(
+        pickedCertificate!,
+        fit: BoxFit.cover,
+      ),
                             )
                           : Text(
                               'No certificate selected',

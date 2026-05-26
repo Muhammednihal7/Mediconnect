@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 import 'package:mediconnect/database/models/shift_model.dart';
+import 'dart:typed_data';
 
 part 'doctor_model.g.dart';
 
@@ -50,6 +51,12 @@ class DoctorModel extends HiveObject {
    @HiveField(14)
   List<ShiftModel>? shifts;
 
+  @HiveField(15)
+  Uint8List? imageBytes;
+
+  @HiveField(16)
+  Uint8List? certificateBytes;
+
   
 
 
@@ -71,6 +78,8 @@ class DoctorModel extends HiveObject {
     this.leaveStart,
     this.leaveEnd,
     this.shifts,
+    this.imageBytes,
+    this.certificateBytes,
    
   });
 }

@@ -23,9 +23,12 @@ class HomeContent extends StatefulWidget {
 class _HomeContentState extends State<HomeContent> {
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return CustomScrollView(
+  slivers: [
+    SliverToBoxAdapter(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         SizedBox(height: 20.h),
 
         if (widget.searchQuery.isEmpty) ...[
@@ -214,8 +217,7 @@ class _HomeContentState extends State<HomeContent> {
           ),
 
         // Doctor list
-        Expanded(
-          child: ValueListenableBuilder<List<DoctorModel>>(
+        ValueListenableBuilder<List<DoctorModel>>(
             valueListenable: doctorNotifier,
             builder: (context, doctorList, _) {
               final filtered = widget.searchQuery.isEmpty
@@ -264,7 +266,8 @@ class _HomeContentState extends State<HomeContent> {
               }
 
               return ListView.builder(
-                physics: const BouncingScrollPhysics(),
+  shrinkWrap: true,
+  physics: const NeverScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
                 itemCount: filtered.length,
                 itemBuilder: (context, index) {
@@ -276,8 +279,10 @@ class _HomeContentState extends State<HomeContent> {
               );
             },
           ),
-        ),
       ],
+      ),
+    )
+  ],
     );
   }
 }

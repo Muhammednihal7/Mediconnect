@@ -1,9 +1,10 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
 import 'package:mediconnect/screens/appointment/appointment.dart';
+import 'dart:io';
 
 class DoctorCard extends StatelessWidget {
   final DoctorModel doctor;
@@ -18,7 +19,7 @@ class DoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAvailable = doctor.isAvailable ?? true;
-    final bool onLeave = isDoctorOnLeave(doctor); // ← moved here
+    final bool onLeave = isDoctorOnLeave(doctor);
 
     return GestureDetector(
       onTap: onTap ??
@@ -45,35 +46,33 @@ class DoctorCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Circular doctor photo
+            // ── Doctor photo ───────────────────────────────────────────────────
             ClipRRect(
-              borderRadius: BorderRadius.circular(50.r),
-              child: doctor.imagePath != null &&
-                      doctor.imagePath!.isNotEmpty
-                  ? Image.file(
-                      File(doctor.imagePath!),
-                      width: 75.w,
-                      height: 75.h,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      width: 75.w,
-                      height: 75.h,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F1FF),
-                        borderRadius: BorderRadius.circular(50.r),
-                      ),
-                      child: Icon(
-                        Icons.person,
-                        size: 36.sp,
-                        color: const Color(0xFF2196F3),
-                      ),
-                    ),
-            ),
+  borderRadius: BorderRadius.circular(50.r),
+  child: kIsWeb
+      ? (doctor.imageBytes != null
+          ? Image.memory(
+              doctor.imageBytes!,
+              width: 75.w,
+              height: 75.h,
+              fit: BoxFit.cover,
+            )
+          : _placeholder())
+      : (doctor.imagePath != null &&
+              doctor.imagePath!.isNotEmpty
+          ? Image.file(
+              File(doctor.imagePath!),
+              width: 75.w,
+              height: 75.h,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _placeholder(),
+            )
+          : _placeholder()),
+),
 
             SizedBox(width: 14.w),
 
-            // Doctor info
+            // ── Doctor info ────────────────────────────────────────────────────
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +111,7 @@ class DoctorCard extends StatelessWidget {
 
             SizedBox(width: 10.w),
 
-            // Right side — availability + book button
+            // ── Right side ─────────────────────────────────────────────────────
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -153,8 +152,7 @@ class DoctorCard extends StatelessWidget {
                                     isAvailable
                                         ? 'Mark Unavailable'
                                         : 'Mark Available',
-                                    style: const TextStyle(
-                                        color: Colors.white),
+                                    style: const TextStyle(color: Colors.white),
                                   ),
                                 ),
                               ],
@@ -240,6 +238,22 @@ class DoctorCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _placeholder() {
+    return Container(
+      width: 75.w,
+      height: 75.h,
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F1FF),
+        borderRadius: BorderRadius.circular(50.r),
+      ),
+      child: Icon(
+        Icons.person,
+        size: 36.sp,
+        color: const Color(0xFF2196F3),
       ),
     );
   }
