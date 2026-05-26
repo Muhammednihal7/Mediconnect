@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,6 +9,7 @@ import 'package:mediconnect/database/functions/db_departmentfunctions.dart';
 import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
 import 'package:mediconnect/database/models/shift_model.dart';
+import 'dart:typed_data';
 
 class EditDoctorScreen extends StatefulWidget {
   final DoctorModel doctor;
@@ -29,7 +31,8 @@ class _EditDoctorScreenState extends State<EditDoctorScreen> {
   String? _selectedDepartment;
   String? _updateImage;
   String? _certificateImage;
-
+  Uint8List? _imageBytes;
+  Uint8List? _certificateBytes;
   // ─── Shift state ─────────────────────────────────────────────────────────────
   bool _morningEnabled = false;
   TimeOfDay? _morningFrom;
@@ -227,24 +230,51 @@ class _EditDoctorScreenState extends State<EditDoctorScreen> {
 
   // ─── Image / certificate pickers ─────────────────────────────────────────────
 
-  Future<void> _pickImage() async {
-    final pickedFile =
-        await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      setState(() => _updateImage = pickedFile.path);
+ Future<void> _pickImage() async {
+  final picker = ImagePicker();
+
+  final pickedFile =
+      await picker.pickImage(source: ImageSource.gallery);
+
+  if (pickedFile != null) {
+    if (kIsWeb) {
+      final bytes = await pickedFile.readAsBytes();
+
+      setState(() {
+        _imageBytes = bytes;
+        _updateImage = null;
+      });
+    } else {
+      setState(() {
+        _updateImage = pickedFile.path;
+      });
     }
   }
+}
 
   Future<void> _pickCertificate() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: false,
-    );
-    if (result != null && result.files.isNotEmpty) {
-      final path = result.files.first.path;
-      if (path != null) setState(() => _certificateImage = path);
+  final result = await FilePicker.platform.pickFiles(
+    type: FileType.image,
+    allowMultiple: false,
+    withData: true,
+  );
+
+  if (result != null && result.files.isNotEmpty) {
+    final file = result.files.first;
+
+    if (kIsWeb) {
+      setState(() {
+        _certificateBytes = file.bytes;
+        _certificateImage = null;
+      });
+    } else {
+      setState(() {
+        _certificateImage = file.path;
+        _certificateBytes = null;
+      });
     }
   }
+}
 
   // ─── Update ───────────────────────────────────────────────────────────────────
 
@@ -309,19 +339,28 @@ class _EditDoctorScreenState extends State<EditDoctorScreen> {
     }
 
     final updatedDoctor = DoctorModel(
-      name: _nameController.text.trim(),
-      department: _selectedDepartment!,
-      age: int.tryParse(_ageController.text.trim()),
-      phone: int.tryParse(_phoneController.text.trim()) ?? 0,
-      qualification: _qualificationController.text.trim(),
-      biography: _bioController.text.trim(),
-      fromTime: shifts.first.fromTime,
-      toTime: shifts.last.toTime,
-      imagePath: _updateImage,
-      certificatePath: _certificateImage,
-      isAvailable: widget.doctor.isAvailable ?? true,
-      shifts: shifts,
-    );
+  name: _nameController.text.trim(),
+  department: _selectedDepartment!,
+  age: int.tryParse(_ageController.text.trim()),
+  phone: int.tryParse(_phoneController.text.trim()) ?? 0,
+  qualification: _qualificationController.text.trim(),
+  biography: _bioController.text.trim(),
+
+  fromTime: shifts.first.fromTime,
+  toTime: shifts.last.toTime,
+
+  // IMAGE
+  imagePath: _updateImage,
+  imageBytes: _imageBytes ?? widget.doctor.imageBytes,
+
+  // CERTIFICATE
+  certificatePath: _certificateImage,
+  certificateBytes:
+      _certificateBytes ?? widget.doctor.certificateBytes,
+
+  isAvailable: widget.doctor.isAvailable ?? true,
+  shifts: shifts,
+);
     updatedDoctor.id = widget.doctor.id;
 
     await updateDoctor(updatedDoctor);
@@ -416,22 +455,32 @@ class _EditDoctorScreenState extends State<EditDoctorScreen> {
             children: [
               // ── Profile image ────────────────────────────────────────────────
               Center(
-                child: GestureDetector(
-                  onTap: _pickImage,
-                  child: CircleAvatar(
-                    radius: 50.r,
-                    backgroundColor: Colors.grey[300],
-                    backgroundImage: _updateImage != null
-                        ? FileImage(File(_updateImage!))
-                        : null,
-                    child: _updateImage == null
-                        ? Icon(Icons.add_a_photo,
-                            size: 30.sp, color: Colors.white)
-                        : null,
-                  ),
-                ),
-              ),
-              SizedBox(height: 8.h),
+  child: GestureDetector(
+    onTap: _pickImage,
+    child: CircleAvatar(
+      radius: 50.r,
+      backgroundColor: Colors.grey[300],
+
+      backgroundImage: _imageBytes != null
+          ? MemoryImage(_imageBytes!)
+          : _updateImage != null &&
+                  _updateImage!.isNotEmpty
+              ? FileImage(File(_updateImage!))
+              : null,
+
+      child: _imageBytes == null &&
+              (_updateImage == null ||
+                  _updateImage!.isEmpty)
+          ? Icon(
+              Icons.add_a_photo,
+              size: 30.sp,
+              color: Colors.white,
+            )
+          : null,
+    ),
+  ),
+),
+SizedBox(height: 8.h),
               Center(
                 child: Text('Tap to change photo',
                     style: TextStyle(

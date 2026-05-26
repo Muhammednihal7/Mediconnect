@@ -261,7 +261,12 @@ class _ScreenHomeState extends State<ScreenHome> {
       //  BODY 
 
       body: _selectedIndex == 0
-    ? HomeContent(searchQuery: _searchQuery)
+    ? LayoutBuilder(
+        builder: (context, constraints) => SizedBox(
+          height: constraints.maxHeight,
+          child: HomeContent(searchQuery: _searchQuery),
+        ),
+      )
     : _pages[_selectedIndex],
 
 

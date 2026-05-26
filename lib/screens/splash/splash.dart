@@ -5,6 +5,8 @@ import 'package:mediconnect/database/functions/db_authfunctions.dart';
 import 'package:mediconnect/database/functions/db_departmentfunctions.dart';
 import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/screens/auth/login.dart';
+import 'package:mediconnect/screens/auth/setup.dart';
+
 
 class ScreenSplash extends StatefulWidget {
   const ScreenSplash({super.key});
@@ -42,14 +44,14 @@ class _ScreenSplashState extends State<ScreenSplash> {
       await Future.delayed(const Duration(milliseconds: 500));
 
       // Navigate to home
+      final exists = await adminExists();
       if (mounted) {
-  final exists = await adminExists();
-  Navigator.of(context).pushReplacement(
-    MaterialPageRoute(
-      builder: (ctx) => const ScreenLogin(),
-    ),
-  );
-}
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (ctx) => exists ? const ScreenLogin() : const ScreenSetup(),
+          ),
+        );
+      }
     } catch (e) {
       setState(() {
         _hasError = true;

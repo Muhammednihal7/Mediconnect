@@ -89,22 +89,26 @@ _dobController.text =
   setState(() => _isSaving = true);
 
   final appointment = AppointmentModel(
-    patientName: _nameController.text.trim(),
-    patientPhone: _phoneController.text.trim(),
-    patientDob: _dobController.text.trim(),
-    patientAddress: _addressController.text.trim(),
-    patientBloodGroup: _selectedBloodGroup!,
-    visitReason: _reasonController.text.trim(),
-    patientEmail: _emailController.text.trim().isEmpty
-        ? null
-        : _emailController.text.trim(),
-    doctorName: widget.doctor.name ?? '',
-    doctorDepartment: widget.doctor.department ?? '',
-    doctorImagePath: widget.doctor.imagePath,
-    appointmentDate: widget.appointmentDate,
-    appointmentTime: widget.appointmentTime,
-    status: 'Upcoming',
-  );
+  patientName: _nameController.text.trim(),
+  patientPhone: _phoneController.text.trim(),
+  patientDob: _dobController.text.trim(),
+  patientAddress: _addressController.text.trim(),
+  patientBloodGroup: _selectedBloodGroup!,
+  visitReason: _reasonController.text.trim(),
+  patientEmail: _emailController.text.trim().isEmpty
+      ? null
+      : _emailController.text.trim(),
+
+  doctorName: widget.doctor.name ?? '',
+  doctorDepartment: widget.doctor.department ?? '',
+
+  doctorImagePath: widget.doctor.imagePath,
+  doctorImageBytes: widget.doctor.imageBytes,
+
+  appointmentDate: widget.appointmentDate,
+  appointmentTime: widget.appointmentTime,
+  status: 'Upcoming',
+);
 
   await addAppointment(appointment);
   print('DEBUG: appointment saved');

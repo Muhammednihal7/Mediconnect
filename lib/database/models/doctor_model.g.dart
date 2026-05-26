@@ -32,13 +32,15 @@ class DoctorModelAdapter extends TypeAdapter<DoctorModel> {
       leaveStart: fields[12] as String?,
       leaveEnd: fields[13] as String?,
       shifts: (fields[14] as List?)?.cast<ShiftModel>(),
+      imageBytes: fields[15] as Uint8List?,
+      certificateBytes: fields[16] as Uint8List?,
     );
   }
 
   @override
   void write(BinaryWriter writer, DoctorModel obj) {
     writer
-      ..writeByte(15)
+      ..writeByte(17)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -68,7 +70,11 @@ class DoctorModelAdapter extends TypeAdapter<DoctorModel> {
       ..writeByte(13)
       ..write(obj.leaveEnd)
       ..writeByte(14)
-      ..write(obj.shifts);
+      ..write(obj.shifts)
+      ..writeByte(15)
+      ..write(obj.imageBytes)
+      ..writeByte(16)
+      ..write(obj.certificateBytes);
   }
 
   @override

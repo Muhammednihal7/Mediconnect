@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:hive/hive.dart';
 part 'appointment_model.g.dart';
 
@@ -45,6 +47,9 @@ class AppointmentModel extends HiveObject {
   @HiveField(13)
   String status;
 
+  @HiveField(14)
+ Uint8List? doctorImageBytes;
+
   AppointmentModel({
     this.id,
     required this.patientName,
@@ -59,6 +64,7 @@ class AppointmentModel extends HiveObject {
     this.doctorImagePath,
     required this.appointmentDate,
     required this.appointmentTime,
+    this.doctorImageBytes,
     this.status = 'Upcoming',
   });
 }
