@@ -264,8 +264,8 @@ class _EditDoctorScreenState extends State<EditDoctorScreen> {
 
     if (kIsWeb) {
       setState(() {
-        _certificateBytes = file.bytes;
-        _certificateImage = null;
+        _certificateBytes = file.bytes;    // ← store bytes
+        _certificateImage = file.name;     // ← just filename for reference
       });
     } else {
       setState(() {

@@ -86,6 +86,7 @@ Future<void> setDoctorLeave(
   doctor.leaveEnd = leaveEnd;
   await box.put(doctor.id, doctor);
   await getAllDoctors();
+
 }
 
 

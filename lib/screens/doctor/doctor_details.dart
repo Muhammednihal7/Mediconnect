@@ -7,7 +7,7 @@ import 'package:mediconnect/database/functions/db_doctorfunctions.dart';
 import 'package:mediconnect/database/models/doctor_model.dart';
 import 'package:mediconnect/screens/doctor/edit_doctor.dart';
 import 'package:mediconnect/screens/home/home.dart';
-import 'package:open_file/open_file.dart';
+
 
 class ScreenDoctorDetails extends StatelessWidget {
   final DoctorModel doctor;
@@ -206,43 +206,39 @@ SizedBox(height: 10.h),
             // ── Certificate ────────────────────────────────────────────────────
             GestureDetector(
   onTap: () {
-    if (doctor.certificatePath != null &&
-        doctor.certificatePath!.isNotEmpty) {
-      final filePath = doctor.certificatePath!;
-      final extension =
-          filePath.split('.').last.toLowerCase();
+    // Check bytes first (web) then path (mobile)
+    final hasBytes = doctor.certificateBytes != null;
+    final hasPath = doctor.certificatePath != null &&
+        doctor.certificatePath!.isNotEmpty;
 
-      // IMAGE FILES
-      if (extension == 'png' ||
-          extension == 'jpg' ||
-          extension == 'jpeg') {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Certificate'),
-            content: kIsWeb
-                ? Image.network(filePath)
-                : Image.file(File(filePath)),
-            actions: [
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context).pop(),
-                child: const Text('Close'),
-              ),
-            ],
-          ),
-        );
-      } else {
-        // PDF / DOCX / OTHER FILES
-        OpenFile.open(filePath);
-      }
-    } else {
+    if (!hasBytes && !hasPath) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No certificate uploaded.'),
-        ),
+        const SnackBar(content: Text('No certificate uploaded.')),
       );
+      return;
     }
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Certificate'),
+        content: hasBytes
+            ? Image.memory(
+                doctor.certificateBytes!,
+                fit: BoxFit.contain,
+              )
+            : Image.file(
+                File(doctor.certificatePath!),
+                fit: BoxFit.contain,
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   },
   child: Row(
     mainAxisAlignment: MainAxisAlignment.center,
@@ -547,81 +543,137 @@ SizedBox(height: 10.h),
             Expanded(
               child: ElevatedButton(
                 onPressed: () async {
-                  if (leaveStart ==
-                          null ||
-                      leaveEnd == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-  SnackBar(
-    behavior: SnackBarBehavior.floating,
-    backgroundColor: Colors.orange,
-    margin: EdgeInsets.all(16.w),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12.r),
-    ),
-    content: Row(
-      children: [
-        Icon(
-          Icons.calendar_month_outlined,
-          color: Colors.white,
-          size: 22.sp,
+  if (leaveStart == null || leaveEnd == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.orange,
+        margin: EdgeInsets.all(16.w),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.r),
         ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Text(
-            'Please select both leave dates',
-            style: TextStyle(
-              fontSize: 13.sp,
+        content: Row(
+          children: [
+            Icon(
+              Icons.calendar_month_outlined,
               color: Colors.white,
+              size: 22.sp,
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Text(
+                'Please select both leave dates',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return;
+  }
+
+  // CHECK APPOINTMENTS ON LEAVE DAYS
+  final conflictingAppointments =
+      appointmentNotifier.value.where((appointment) {
+    return appointment.doctorName == doctor.name &&
+        appointment.status == 'Upcoming' &&
+        _isDateInRange(
+          appointment.appointmentDate,
+          leaveStart!,
+          leaveEnd!,
+        );
+  }).toList();
+
+  // SHOW DIALOG
+  if (conflictingAppointments.isNotEmpty) {
+    final shouldCancel = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Appointment Conflict'),
+        content: Text(
+          'This doctor already has '
+          '${conflictingAppointments.length} appointment '
+          'during this leave period.\n\n'
+          'Do you want to cancel these appointments?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Back'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            onPressed: () =>
+                Navigator.pop(context, true),
+            child: const Text(
+              'Cancel Appointment',
+              style: TextStyle(color: Colors.white),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
+    );
+
+    if (shouldCancel != true) return;
+
+    // CANCEL APPOINTMENTS
+    for (final appointment in conflictingAppointments) {
+      await updateAppointmentStatus(
+        appointment.id!,
+        'Cancelled',
+      );
+    }
+  }
+
+  // SET LEAVE
+  await setDoctorLeave(
+    doctor,
+    _formatLeaveDate(leaveStart!),
+    _formatLeaveDate(leaveEnd!),
+  );
+
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (context) => ScreenHome(),
     ),
-  ),
-);
-                    return;
-                  }
+  );
 
-                  await setDoctorLeave(
-                    doctor,
-                    _formatLeaveDate(
-                        leaveStart!),
-                    _formatLeaveDate(
-                        leaveEnd!),
-                  );
-
-                  Navigator.of(context).push(MaterialPageRoute(builder: (context)=>ScreenHome()));
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-  SnackBar(
-    behavior: SnackBarBehavior.floating,
-    backgroundColor: Colors.green,
-    margin: EdgeInsets.all(16.w),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12.r),
-    ),
-    content: Row(
-      children: [
-        Icon(
-          Icons.beach_access,
-          color: Colors.white,
-          size: 22.sp,
-        ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Text(
-            'Doctor leave has been set successfully',
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: Colors.white,
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: Colors.green,
+      margin: EdgeInsets.all(16.w),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      content: Row(
+        children: [
+          Icon(
+            Icons.beach_access,
+            color: Colors.white,
+            size: 22.sp,
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Text(
+              'Doctor leave has been set successfully',
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: Colors.white,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
-  ),
-);
-                },
+  );
+},
                 style:
                     ElevatedButton.styleFrom(
                   backgroundColor:
@@ -653,6 +705,42 @@ SizedBox(height: 10.h),
 ),
     );
   }
+
+  bool _isDateInRange(
+  String appointmentDate,
+  DateTime start,
+  DateTime end,
+) {
+  try {
+    final parts = appointmentDate.split(' ');
+
+    const months = {
+      'Jan': 1,
+      'Feb': 2,
+      'Mar': 3,
+      'Apr': 4,
+      'May': 5,
+      'Jun': 6,
+      'Jul': 7,
+      'Aug': 8,
+      'Sep': 9,
+      'Oct': 10,
+      'Nov': 11,
+      'Dec': 12,
+    };
+
+    final parsedDate = DateTime(
+      int.parse(parts[2]),
+      months[parts[1]]!,
+      int.parse(parts[0]),
+    );
+
+    return !parsedDate.isBefore(start) &&
+        !parsedDate.isAfter(end);
+  } catch (e) {
+    return false;
+  }
+}
 
   // ─── Date formatter ───────────────────────────────────────────────────────────
 
